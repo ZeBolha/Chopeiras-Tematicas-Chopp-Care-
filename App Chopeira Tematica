@@ -1,0 +1,420 @@
+import React, { useState, useEffect } from 'react';
+import { Beer, PenTool, CheckCircle2, Aperture, RotateCcw, Download, ChevronRight, Box, Lightbulb, Scale, Ruler, MessageSquareText, Zap } from 'lucide-react';
+
+/**
+ * Chopp Care Creative Studio - "Narrative Edition"
+ * Incorporates the 6-Step Design Methodology into the Generation Process.
+ * Updated with critical 3/4 Height Proportion Rule.
+ */
+
+// Custom SVG component for a Beer Mug (Caneco de Chopp) with Handle and Foam.
+// This is used as the main feature icon to be highly recognizable.
+const CanecoDeChoppIcon = ({ size = 32, className = "text-black fill-current" }) => (
+    <svg 
+        xmlns="http://www.w3.org/2000/svg" 
+        width={size} 
+        height={size} 
+        viewBox="0 0 24 24" 
+        className={className}
+        fill="currentColor" 
+        stroke="none"
+    >
+        {/* Mug Body (Caneco) - simplified to be filled by the parent color (black) */}
+        <path d="M6 3h12a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z" />
+        {/* Mug Handle (Alça) - connected to the body for a single fill shape */}
+        <path d="M19 6v10c0 1.657 1.343 3 3 3v-2c-0.552 0-1-0.448-1-1V6c0-0.552 0.448-1 1-1V3c-1.657 0-3 1.343-3 3z" />
+        {/* Foam Top (Espuma) - Simplified wavy top */}
+        <path d="M6 3c0-1.6 3-1.6 6-1.6s6 0 6 1.6z" />
+    </svg>
+);
+
+
+// Lista completa de temas para sugestões
+const allThemes = [
+    'Caverna do Dragão',
+    'Mercado de Pulgas Tibetano',
+    'Estação Espacial 1980',
+    'O Barco Pirata Barba Ruiva',
+    'Floresta Encantada Neon',
+    'Oficina Mecânica Vintage',
+    'O Motim dos Duendes',
+    'Mansão Gótica de Vampiros',
+    'Barbearia Peaky Blinders',
+    'Laboratório Dexter',
+    'Fábrica Steampunk',
+    'Jardim Zen',
+    'Olimpíadas Gregas Antigas',
+    'Cyberpunk Tokyo Neve',
+    'Templo Maia Perdido',
+    'Clube de Jazz Proibido'
+];
+
+// Função para obter um lote de 9 temas de forma cíclica (8 sugestões + 1 placeholder)
+const getThemeBatch = (startIndex) => {
+    const N = allThemes.length;
+    const B = 9; // 8 suggestions + 1 placeholder
+    let batch = [];
+    for (let i = 0; i < B; i++) {
+        const index = (startIndex + i) % N;
+        batch.push(allThemes[index]);
+    }
+    return batch;
+};
+
+// Configuração inicial do primeiro lote (Batch 0)
+const initialBatch = getThemeBatch(0);
+
+export default function App() {
+  const [currentScreen, setCurrentScreen] = useState('input'); // input, processing, result
+  const [themeInput, setThemeInput] = useState('');
+  const [generatedImage, setGeneratedImage] = useState(null);
+  const [errorMsg, setErrorMsg] = useState('');
+  
+  // Controls the "X-Ray" processing steps visualization
+  const [processingStep, setProcessingStep] = useState(0);
+  
+  // NOVO ESTADO: Índice de onde o próximo lote de temas começará
+  const [themeIndex, setThemeIndex] = useState(9); // Começa no 9 para garantir que o 2º lote seja diferente do 1º (0-8)
+
+  // Estados baseados no lote inicial
+  const [currentSuggestions, setCurrentSuggestions] = useState(initialBatch.slice(0, 8));
+  const [currentPlaceholder, setCurrentPlaceholder] = useState(`Ex: ${initialBatch[8]}...`);
+
+
+  const apiKey = ""; 
+
+  // The Methodology Steps for the UI - Updated Step 2 to reflect the new Proportion Rule
+  const methodologySteps = [
+    { id: 1, title: "Definindo Clima & Escala", icon: Scale, desc: "Ajustando humor e tamanho da peça." },
+    { id: 2, title: "Arquitetura & Proporção Áurea", icon: Ruler, desc: "Torre a 3/4 de altura para o copo perfeito." },
+    { id: 3, title: "Forjando o Puxador", icon: PenTool, desc: "Criando a estrela da interação." },
+    { id: 4, title: "Integrando Marca", icon: Zap, desc: "Inserindo Chopp Care na pingadeira." },
+    { id: 5, title: "Afinando Iluminação", icon: Lightbulb, desc: "Temperatura e comportamento da luz." },
+    { id: 6, title: "Renderizando Cenário", icon: Aperture, desc: "Contextualizando a narrativa." }
+  ];
+
+  // --- LOGIC: Narrative-Driven Image Generation ---
+  const generateImage = async (promptText) => {
+    try {
+      // The Prompt enforces the "Chopp Care Methodology" rules + New 3/4 Height Rule
+      const narrativePrompt = `
+        Create a photorealistic, cinematic product photography of a custom beer tower (chopeira) concept based on the theme: "${promptText}".
+        
+        MANDATORY DESIGN RULES (The Narrative Construction):
+        1. THE MOOD: Capture the essence of "${promptText}" (e.g., if funny, make it chaotic; if luxury, make it sleek).
+        2. THE TOWER (Structure): The body MUST morph into the theme. Do not use a simple cylinder. It should look like an object from the "${promptText}" universe.
+        3. HEIGHT PROPORTION (CRITICAL): The faucet (tap) MUST be positioned at approximately 75% (3/4) of the tower's total height. There must be clear vertical space below the tap for a pint glass. This balance is essential.
+        4. THE TAP HANDLE (The Star): The handle is the interaction point. It must be a specific item related to "${promptText}" (e.g., a lever, a character, a tool) acting as the beer puller.
+        5. THE DRIP TRAY (Brand Stage): A custom tray matching the floor/surface of the theme. CRITICAL: The text "CHOPP CARE" must be visible on the tray (laser etched, neon, or sticker).
+        6. LIGHTING: Atmospheric volumetric lighting. Warm for rustic/cozy, Cold/Neon for tech/ice.
+        7. CONTEXT: Place the beer tower in a fully detailed environment that tells a story (e.g., a messy workshop, a futuristic bar, a forest), not a white background.
+        
+        Details: 8k resolution, condensation on the tap, beer flowing, intricate textures, highly detailed, masterpiece.
+      `;
+
+      const response = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/imagen-3.0-generate-001:predict?key=${apiKey}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            instances: [{ prompt: narrativePrompt }],
+            parameters: { sampleCount: 1, aspectRatio: "3:4" }
+          }),
+        }
+      );
+
+      if (!response.ok) throw new Error(`Erro na API: ${response.statusText}`);
+
+      const result = await response.json();
+      
+      if (result.predictions?.[0]?.bytesBase64Encoded) {
+        return `data:image/png;base64,${result.predictions[0].bytesBase64Encoded}`;
+      } else {
+        throw new Error("A IA não retornou imagem.");
+      }
+    } catch (error) {
+      console.error("Erro:", error);
+      throw error;
+    }
+  };
+  
+  // --- NEW LOGIC: Refresh Placeholder and Suggestions (CYCLING BATCHES) ---
+  const handleRefreshSuggestions = () => {
+    const N = allThemes.length;
+    const B = 9; // 8 suggestions + 1 placeholder
+    
+    // Calcula o novo índice, avançando pelo tamanho do lote (9)
+    const newIndex = (themeIndex + B) % N;
+    
+    const newBatch = getThemeBatch(themeIndex); // Usa o índice ATUAL para gerar o NOVO lote
+    
+    // Atualiza estados
+    setThemeIndex(newIndex);
+    setCurrentSuggestions(newBatch.slice(0, 8));
+    setCurrentPlaceholder(`Ex: ${newBatch[8]}...`);
+  };
+
+  // --- ORCHESTRATION ---
+
+  const handleStart = async () => {
+    if (!themeInput.trim()) return;
+    
+    setCurrentScreen('processing');
+    setProcessingStep(0);
+    setErrorMsg('');
+    setGeneratedImage(null);
+    
+    // Simula a mudança do placeholder na transição (se o usuário não tiver inserido nada)
+    if (themeInput.trim() === currentPlaceholder.substring(4).slice(0, -3)) {
+        // Gera um NOVO lote para quando o usuário voltar, garantindo temas frescos
+        handleRefreshSuggestions();
+    }
+    
+    // Simulate the thought process visually while fetching
+    let step = 0;
+    const stepInterval = setInterval(() => {
+      step++;
+      setProcessingStep(step);
+      if (step >= methodologySteps.length) clearInterval(stepInterval);
+    }, 1500); // 1.5s per step
+
+    try {
+      // Trigger Generation immediately but wait for animation
+      const imagePromise = generateImage(themeInput);
+      
+      // Ensure at least X seconds pass so the user sees the checklist
+      const minWait = new Promise(resolve => setTimeout(resolve, 8000)); 
+      
+      const [imageUrl] = await Promise.all([imagePromise, minWait]);
+      
+      setGeneratedImage(imageUrl);
+      setCurrentScreen('result');
+    } catch (err) {
+      setErrorMsg("Ocorreu uma falha na narrativa visual. Tente novamente.");
+      setCurrentScreen('input');
+    } finally {
+      clearInterval(stepInterval);
+    }
+  };
+
+  const handleReset = () => {
+    setThemeInput('');
+    setGeneratedImage(null);
+    handleRefreshSuggestions(); // Usa o novo handler para resetar o placeholder e as sugestões com temas diferentes.
+    setCurrentScreen('input');
+  };
+
+  const handleDownload = () => {
+    if (generatedImage) {
+      const link = document.createElement('a');
+      link.href = generatedImage;
+      link.download = `chopp-care-narrative-${themeInput.replace(/\s+/g, '-')}.png`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+  };
+
+  // --- UI RENDERING ---
+
+  return (
+    <div className="min-h-screen bg-[#0f0f1a] flex items-center justify-center p-4 font-sans text-white">
+      <div className="w-full max-w-md h-[850px] bg-[#1a1a2e] rounded-[30px] shadow-2xl overflow-hidden flex flex-col border border-slate-800 relative">
+        
+        {/* Header */}
+        <div className="p-5 border-b border-white/5 bg-[#1a1a2e] z-10 flex justify-between items-center">
+          <div className="flex items-center gap-2 text-[#FFD700]">
+            <Beer size={20} className="fill-current" />
+            <span className="font-bold tracking-wide text-sm">CHOPP CARE STUDIO</span>
+          </div>
+          <div className="px-2 py-0.5 rounded border border-[#FFD700]/30 text-[10px] text-[#FFD700]/70 uppercase">
+            Nano Banana
+          </div>
+        </div>
+
+        {/* CONTENT AREA */}
+        <div className="flex-1 relative overflow-hidden bg-[#12121f]">
+          
+          {/* 1. INPUT SCREEN */}
+          {currentScreen === 'input' && (
+            <div className="h-full flex flex-col p-6 animate-fade-in relative">
+              
+              {/* Image de fundo - AGORA USANDO A IMAGEM ENVIADA PELO USUÁRIO */}
+              <div 
+                className="absolute inset-0 bg-cover bg-center opacity-80" 
+                // Usando o contentFetchId da imagem mais recente que o usuário enviou
+                style={{ backgroundImage: `url(uploaded:Screenshot 2025-11-22 14.53.42.jpg-3a67065e-1618-4229-89e4-47ffb915c3ed)` }}
+              ></div>
+              
+              <div className="absolute inset-0 bg-black/70"></div> {/* Aumentando o overlay para melhorar a legibilidade do texto */}
+              
+              {/* Título e descrição da seção na parte superior - Padding ajustado */}
+              <div className="text-center pt-4 pb-6 z-10">
+                <div className="w-16 h-16 mx-auto mb-3 bg-gradient-to-br from-[#FFD700] to-[#b39700] rounded-2xl flex items-center justify-center shadow-lg shadow-yellow-500/20 rotate-3">
+                   {/* NOVO ÍCONE DE CANECO DE CHOPP */}
+                   <CanecoDeChoppIcon size={32} /> 
+                </div>
+                <h2 className="text-2xl font-bold mb-2 text-white">Chopeira dos Sonhos</h2>
+                <p className="text-gray-400 text-sm leading-relaxed px-2">
+                  Defina um tema e a Chopp Care realiza seu sonho!! Nos envie a chopeira que você criou e fazemos um orçamento.
+                  <br />
+                  {/* Botão e ícone de WhatsApp para link direto */}
+                  <a 
+                    href="https://wa.me/5541997196080"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center mt-3 px-4 py-2 bg-green-500 hover:bg-green-600 rounded-xl text-white font-bold transition-colors shadow-lg shadow-green-900/40"
+                  >
+                    <MessageSquareText size={20} className="mr-2" /> 
+                    <span>Envie para o WhatsApp: 41-997196080</span>
+                  </a>
+                </p>
+              </div>
+
+              {/* Área de Input e Sugestões - Remoção de justify-end para subir o conteúdo */}
+              <div className="flex-1 flex flex-col text-center z-10"> 
+                
+                {errorMsg && (
+                  <div className="mb-4 p-3 bg-red-500/10 border border-red-500/30 rounded text-red-200 text-xs">
+                    {errorMsg}
+                  </div>
+                )}
+
+                <div className="relative group mb-4">
+                  <input 
+                    type="text" 
+                    value={themeInput}
+                    onChange={(e) => setThemeInput(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && handleStart()}
+                    placeholder={currentPlaceholder} 
+                    className="w-full p-5 rounded-xl bg-[#252540]/80 border-2 border-[#FFD700]/20 focus:border-[#FFD700] text-center text-lg text-white placeholder-gray-400 transition-all outline-none shadow-inner"
+                  />
+                  <div className="absolute inset-0 rounded-xl border border-[#FFD700] opacity-0 group-hover:opacity-10 pointer-events-none transition-opacity"></div>
+                </div>
+                
+                {/* BOTÃO E DISPLAY DE SUGESTÕES GEMINI REMOVIDOS */}
+
+                {/* Grid de Sugestões: Agora com 8 itens */}
+                <div className="mt-2 mb-3 grid grid-cols-2 gap-3">
+                  {currentSuggestions.map(sug => (
+                    <button 
+                      key={sug}
+                      onClick={() => setThemeInput(sug)}
+                      className="p-2 bg-white/10 hover:bg-white/20 rounded-lg text-xs text-gray-300 hover:text-[#FFD700] transition-colors text-left flex items-center gap-2 border border-white/5"
+                    >
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#FFD700]/50"></span> {sug}
+                    </button>
+                  ))}
+                </div>
+
+                {/* NOVO BOTÃO: Mais temas */}
+                <div className="flex justify-end mb-6">
+                  <button
+                    onClick={handleRefreshSuggestions}
+                    className="text-xs font-semibold text-[#FFD700] hover:text-white transition-colors flex items-center gap-1 opacity-80 hover:opacity-100"
+                  >
+                    Mais temas <RotateCcw size={14} />
+                  </button>
+                </div>
+              </div>
+
+              <button 
+                onClick={handleStart}
+                disabled={!themeInput.trim()}
+                className="w-full py-4 mt-4 bg-[#FFD700] hover:bg-[#e6c200] text-black font-bold text-lg rounded-xl transition-transform active:scale-[0.98] flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-yellow-900/20 z-10"
+              >
+                INICIAR PROCESSO CRIATIVO
+              </button>
+            </div>
+          )}
+
+          {/* 2. PROCESSING SCREEN (THE X-RAY) */}
+          {currentScreen === 'processing' && (
+            <div className="h-full flex flex-col p-8 bg-[#0f0f1a] z-20">
+              <h3 className="text-[#FFD700] font-bold text-lg mb-1 text-center">Processo Criativo</h3>
+              <p className="text-gray-500 text-xs text-center mb-8 uppercase tracking-widest">Aplicando Metodologia</p>
+
+              <div className="flex-1 space-y-6">
+                {methodologySteps.map((step, index) => {
+                  const isActive = index === processingStep;
+                  const isCompleted = index < processingStep;
+                  const isPending = index > processingStep;
+
+                  return (
+                    <div key={step.id} className={`flex items-center gap-4 transition-all duration-500 ${isPending ? 'opacity-30 translate-x-4' : 'opacity-100 translate-x-0'}`}>
+                      <div className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors duration-300 ${isCompleted ? 'bg-[#FFD700] text-black' : isActive ? 'bg-[#FFD700]/20 text-[#FFD700] ring-2 ring-[#FFD700]' : 'bg-white/10 text-gray-500'}`}>
+                        {isCompleted ? <CheckCircle2 size={20} /> : <step.icon size={20} />}
+                      </div>
+                      <div className="flex-1">
+                        <h4 className={`font-bold text-sm ${isActive ? 'text-[#FFD700]' : 'text-gray-300'}`}>{step.title}</h4>
+                        <p className="text-[10px] text-gray-500 leading-tight">{step.desc}</p>
+                      </div>
+                      {isActive && (
+                        <div className="w-2 h-2 bg-[#FFD700] rounded-full animate-ping"></div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="mt-auto text-center">
+                 <p className="text-xs text-gray-600 animate-pulse">Renderizando pixels finais...</p>
+              </div>
+            </div>
+          )}
+
+          {/* 3. RESULT SCREEN */}
+          {currentScreen === 'result' && generatedImage && (
+            <div className="h-full flex flex-col animate-fade-in bg-black relative">
+              
+              {/* Image Area */}
+              <div className="flex-1 relative flex items-center justify-center bg-[#050505] overflow-hidden group">
+                 <img 
+                   src={generatedImage} 
+                   alt="Chopeira Conceitual" 
+                   className="w-full h-full object-cover"
+                 />
+                 
+                 {/* Gradient Overlay */}
+                 <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-transparent to-black/90 pointer-events-none"></div>
+
+                 {/* Header Overlay */}
+                 <div className="absolute top-0 left-0 right-0 p-6">
+                    <div className="flex items-center gap-2">
+                      <span className="w-2 h-8 bg-[#FFD700]"></span>
+                      <div>
+                        <p className="text-[#FFD700] text-[10px] font-bold uppercase tracking-wider">Projeto Visual</p>
+                        <h2 className="text-white font-bold text-xl capitalize leading-none">{themeInput}</h2>
+                      </div>
+                    </div>
+                 </div>
+              </div>
+
+              {/* Bottom Action Area - SIMPLIFIED */}
+              <div className="bg-[#1a1a2e] border-t border-white/10 p-6 pb-8 rounded-t-3xl -mt-4 relative z-10">
+                <div className="flex gap-3">
+                  <button 
+                    onClick={handleReset}
+                    className="flex-1 py-4 rounded-xl border border-white/20 text-white font-bold hover:bg-white/5 transition-colors flex items-center justify-center gap-2"
+                  >
+                    <RotateCcw size={20} /> VOLTAR
+                  </button>
+                  
+                  <button 
+                    onClick={handleDownload}
+                    className="flex-[2] bg-[#FFD700] hover:bg-[#e6c200] text-black font-bold rounded-xl flex items-center justify-center gap-2 transition-transform active:scale-[0.98] shadow-lg shadow-yellow-900/20"
+                  >
+                    <Download size={20} /> SALVAR
+                  </button>
+                </div>
+              </div>
+
+            </div>
+          )}
+
+        </div>
+      </div>
+    </div>
+  );
+}
